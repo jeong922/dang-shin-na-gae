@@ -1,3 +1,5 @@
+from uuid import UUID
+
 import pandas as pd
 
 from app.schemas.facility import FacilityType
@@ -126,3 +128,13 @@ def get_facilities(
         "total": total,
         "totalPages": (total + page_size - 1) // page_size,
     }
+
+
+def get_facility(facility_id: UUID):
+    df = load_facilities()
+    facility = df.loc[df["facility_id"] == str(facility_id)]
+
+    if facility.empty:
+        return None
+
+    return format_facility(facility.iloc[0].to_dict())

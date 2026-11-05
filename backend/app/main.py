@@ -4,7 +4,15 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import facilities, facilities_map, park, parks, parks_map, search_parks
+from app.api import (
+    facilities,
+    facilities_map,
+    facility,
+    park,
+    parks,
+    parks_map,
+    search_parks,
+)
 
 load_dotenv()
 
@@ -39,3 +47,4 @@ app.include_router(parks.router)
 app.include_router(park.router)
 app.include_router(facilities.router)
 app.include_router(facilities_map.router)
+app.include_router(facility.router)
