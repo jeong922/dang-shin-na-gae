@@ -1,5 +1,5 @@
 import { type MouseEvent, type ReactNode, useEffect } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useDragControls } from 'motion/react';
 import { X } from 'lucide-react';
 
 interface Props {
@@ -7,15 +7,20 @@ interface Props {
   onClose: () => void;
   children: ReactNode;
   variant?: 'map' | 'filter';
+  modal?: boolean;
+  compact?: boolean;
 }
 
-export const BottomSheet = ({ open, onClose, children, variant = 'map' }: Props) => {
+export const BottomSheet = ({ open, onClose, children, variant = 'map', modal = true, compact = false }: Props) => {
+  const dragControls = useDragControls();
   const positionClass =
     variant === 'filter'
       ? 'fixed bottom-20 left-4 right-4 mx-auto w-[calc(100%-2rem)] max-w-[61rem]'
       : 'absolute bottom-4 left-4 right-4';
 
   const overlayClass = variant === 'filter' ? 'fixed inset-0 bg-black/10' : 'absolute inset-0 bg-black/10';
+  const overlayZIndex = variant === 'filter' ? 'z-[60]' : 'z-40';
+  const sheetZIndex = variant === 'filter' ? 'z-[70]' : 'z-50';
 
   const handleOverlayClick = (e: MouseEvent) => {
     if (e.target === e.currentTarget) {
@@ -25,7 +30,7 @@ export const BottomSheet = ({ open, onClose, children, variant = 'map' }: Props)
 
   // BottomSheet가 열려 있는 동안 배경 스크롤 방지
   useEffect(() => {
-    if (!open) return;
+    if (!open || !modal) return;
 
     const originalOverflow = document.body.style.overflow;
 
@@ -34,25 +39,28 @@ export const BottomSheet = ({ open, onClose, children, variant = 'map' }: Props)
     return () => {
       document.body.style.overflow = originalOverflow;
     };
-  }, [open]);
+  }, [open, modal]);
 
   return (
     <AnimatePresence>
       {open && (
         <>
           {/* Overlay */}
-          <motion.div
-            className={`${overlayClass} z-40`}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            onClick={handleOverlayClick}
-          />
+          {modal && (
+            <motion.div
+              className={`${overlayClass} ${overlayZIndex}`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={handleOverlayClick}
+            />
+          )}
 
           {/* BottomSheet */}
           <motion.div
-            className={`${positionClass} z-50 max-h-[calc(100dvh-5rem)] overflow-hidden rounded-card border border-border bg-surface p-5 shadow-card`}
+            data-map-sheet={variant === 'map' ? '' : undefined}
+            className={`${positionClass} ${compact ? 'flex h-[45dvh] max-h-[calc(100%-2rem)] flex-col' : 'max-h-[calc(100dvh-5rem)]'} ${sheetZIndex} overflow-hidden rounded-card border border-border bg-surface p-5 shadow-card`}
             initial={{ y: '120%', opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: '120%', opacity: 0 }}
@@ -61,6 +69,8 @@ export const BottomSheet = ({ open, onClose, children, variant = 'map' }: Props)
               duration: 0.2,
             }}
             drag='y'
+            dragListener={false}
+            dragControls={dragControls}
             dragDirectionLock
             dragConstraints={{
               top: 0,
@@ -84,12 +94,22 @@ export const BottomSheet = ({ open, onClose, children, variant = 'map' }: Props)
             </button>
 
             {/* Drag Handle */}
-            <div className='mb-4 flex shrink-0 justify-center'>
+            <div
+              className={`${compact ? 'mb-2' : 'mb-4'} flex min-h-11 shrink-0 touch-none select-none items-center justify-center cursor-grab active:cursor-grabbing`}
+              onPointerDown={(event) => {
+                event.preventDefault();
+                dragControls.start(event);
+              }}
+            >
               <div className='h-1 w-10 rounded-full bg-border' />
             </div>
 
             {/* Content */}
-            <div className='max-h-[calc(100dvh-9rem)] overflow-y-auto'>{children}</div>
+            <div
+              className={`${compact ? 'min-h-0 flex-1' : 'max-h-[calc(100dvh-9rem)]'} overflow-y-auto overscroll-contain pr-3`}
+            >
+              {children}
+            </div>
           </motion.div>
         </>
       )}

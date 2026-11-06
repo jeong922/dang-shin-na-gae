@@ -97,7 +97,7 @@ export const ParkMapContainer = () => {
       </BottomSheet>
 
       {/* 공원 정보 */}
-      <BottomSheet open={!!selectedPark} onClose={handleClose}>
+      <BottomSheet open={!!selectedPark && !isFilterOpen} onClose={handleClose} modal={false} compact>
         {selectedPark && (
           <ParkDetailContent
             park={selectedPark}
