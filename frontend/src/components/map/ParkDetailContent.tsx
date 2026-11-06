@@ -2,18 +2,19 @@ import { MapPin } from 'lucide-react';
 import type { ParkMap } from '../../types/park';
 import { DIFFICULTY_OPTIONS } from '../../constants/difficulty';
 import { DifficultyBadge } from '../park/DifficultyBadge';
-import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { ParkInfoPanel } from './ParkInfoPanel';
 import { ParkDetailTabs } from './ParkDetailTabs';
 import type { ParkDetailTab } from '@/types/facility';
 
 interface Props {
   park: ParkMap;
+  activeTab: ParkDetailTab;
+  onTabChange: (tab: ParkDetailTab) => void;
+  facilitiesContent?: ReactNode;
 }
 
-export const ParkDetailContent = ({ park }: Props) => {
-  const [activeTab, setActiveTab] = useState<ParkDetailTab>('info');
-
+export const ParkDetailContent = ({ park, activeTab, onTabChange, facilitiesContent }: Props) => {
   return (
     <>
       <div className='relative flex min-h-20 items-start justify-between'>
@@ -32,10 +33,13 @@ export const ParkDetailContent = ({ park }: Props) => {
       </div>
 
       {/* 공원 정보, 주변 시설 전환 탭 */}
-      <ParkDetailTabs activeTab={activeTab} onTabChange={setActiveTab} />
+      <ParkDetailTabs activeTab={activeTab} onTabChange={onTabChange} />
 
       {/* 공원 정보 */}
-      {activeTab === 'info' && <ParkInfoPanel park={park} onShowFacilities={() => setActiveTab('facilities')} />}
+      {activeTab === 'info' && <ParkInfoPanel park={park} onShowFacilities={() => onTabChange('facilities')} />}
+
+      {/* 주변 시설 목록 */}
+      {activeTab === 'facilities' && facilitiesContent}
     </>
   );
 };

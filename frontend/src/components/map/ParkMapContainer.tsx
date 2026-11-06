@@ -7,6 +7,9 @@ import { useSearchParks } from '../../hooks/useSearchParks';
 import { useDebounce } from '../../hooks/useDebounce';
 import { ActiveFilters } from '../park/ActiveFilters';
 import { ParkFilter } from '../park/ParkFilter';
+import { useNearbyFacilities } from '@/hooks/useNearbyFacilities';
+import type { ParkDetailTab } from '@/types/facility';
+import { FacilitiesContent } from '../facilities/FacilitiesContent';
 
 const MapView = lazy(() =>
   import('./MapView').then(({ MapView }) => ({
@@ -19,6 +22,9 @@ export const ParkMapContainer = () => {
   const [keyword, setKeyword] = useState<string>('');
   const [filters, setFilters] = useState<ParkFilterType>({});
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<ParkDetailTab>('info');
+
+  const facilitiesActive = selectedPark !== null && activeTab === 'facilities';
 
   const debouncedKeyword = useDebounce(keyword, 300);
 
@@ -27,16 +33,36 @@ export const ParkMapContainer = () => {
     filters,
   });
 
+  const { facilities, error, isLoading, refetch } = useNearbyFacilities({
+    parkId: selectedPark?.id ?? null,
+    enabled: facilitiesActive,
+    radius: 1000,
+    type: '',
+  });
+
   const hasSearchCondition =
     debouncedKeyword.trim().length > 0 || Object.values(filters).some((values) => values?.length > 0);
 
   const handleSelectPark = useCallback((park: ParkMap) => {
     setSelectedPark(park);
+    setActiveTab('info');
   }, []);
 
   const handleClose = useCallback(() => {
     setSelectedPark(null);
+    setActiveTab('info');
   }, []);
+
+  const facilitiesContent = (
+    <FacilitiesContent
+      facilities={facilities}
+      error={error}
+      isLoading={isLoading}
+      onRetry={() => {
+        void refetch();
+      }}
+    />
+  );
 
   return (
     <section className='relative h-[calc(100dvh-8rem)]'>
@@ -58,6 +84,7 @@ export const ParkMapContainer = () => {
         />
       </Suspense>
 
+      {/* 공원 필터링 */}
       <BottomSheet open={isFilterOpen} onClose={() => setIsFilterOpen(false)} variant='filter'>
         <ParkFilter
           key={JSON.stringify(filters)}
@@ -69,8 +96,16 @@ export const ParkMapContainer = () => {
         />
       </BottomSheet>
 
+      {/* 공원 정보 */}
       <BottomSheet open={!!selectedPark} onClose={handleClose}>
-        {selectedPark && <ParkDetailContent park={selectedPark} />}
+        {selectedPark && (
+          <ParkDetailContent
+            park={selectedPark}
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            facilitiesContent={facilitiesContent}
+          />
+        )}
       </BottomSheet>
     </section>
   );
