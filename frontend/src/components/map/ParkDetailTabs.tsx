@@ -1,6 +1,8 @@
+import type { ParkDetailTab } from '@/types/facility';
+
 interface Props {
-  activeTab: 'info' | 'facilities';
-  onTabChange: (tab: 'info' | 'facilities') => void;
+  activeTab: ParkDetailTab;
+  onTabChange: (tab: ParkDetailTab) => void;
 }
 
 export const ParkDetailTabs = ({ activeTab, onTabChange }: Props) => {

@@ -5,13 +5,14 @@ import { DifficultyBadge } from '../park/DifficultyBadge';
 import { useState } from 'react';
 import { ParkInfoPanel } from './ParkInfoPanel';
 import { ParkDetailTabs } from './ParkDetailTabs';
+import type { ParkDetailTab } from '@/types/facility';
 
 interface Props {
   park: ParkMap;
 }
 
 export const ParkDetailContent = ({ park }: Props) => {
-  const [activeTab, setActiveTab] = useState<'info' | 'facilities'>('info');
+  const [activeTab, setActiveTab] = useState<ParkDetailTab>('info');
 
   return (
     <>
