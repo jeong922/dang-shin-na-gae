@@ -5,6 +5,8 @@ import { useMapParks } from '../../hooks/useMapParks';
 import { useMapLibre } from '../../hooks/useMapLibre';
 import { useDebounce } from '../../hooks/useDebounce';
 import { RequestStatus, type RequestState } from '../ui/RequestStatus';
+import { useFacilitiesLayer } from '@/hooks/useFacilitiesLayer';
+import type { FacilityMapItem } from '@/types/facility';
 
 interface Props {
   onSelectPark: (park: ParkMap) => void;
@@ -13,6 +15,11 @@ interface Props {
   hasSearchCondition: boolean;
   searchStatus: RequestState;
   searchRequestKey: string;
+  facilitiesActive: boolean;
+  facilities: FacilityMapItem[];
+  selectedPark: ParkMap | null;
+  selectedFacilityId: string | null;
+  onSelectFacility: (id: string) => void;
 }
 
 export const MapView = ({
@@ -22,6 +29,11 @@ export const MapView = ({
   selectedParkId,
   searchStatus,
   searchRequestKey,
+  facilitiesActive,
+  facilities,
+  selectedPark,
+  selectedFacilityId,
+  onSelectFacility,
 }: Props) => {
   const mapContainer = useRef<HTMLDivElement | null>(null);
 
@@ -37,7 +49,7 @@ export const MapView = ({
     setBounds(nextBounds);
   }, []);
 
-  useMapLibre({
+  const mapRef = useMapLibre({
     mapContainer,
     parks: mapQuery.parks,
     searchResults,
@@ -47,16 +59,20 @@ export const MapView = ({
     onBoundsChange: handleBoundsChange,
   });
 
+  useFacilitiesLayer({
+    mapRef,
+    active: facilitiesActive,
+    facilities,
+    selectedPark,
+    selectedId: selectedFacilityId,
+    onSelect: onSelectFacility,
+  });
+
   const activeStatus = hasSearchCondition ? searchStatus : mapQuery;
-  const activeRequestKey = hasSearchCondition
-    ? `search:${searchRequestKey}`
-    : `map:${JSON.stringify(debouncedBounds)}`;
+  const activeRequestKey = hasSearchCondition ? `search:${searchRequestKey}` : `map:${JSON.stringify(debouncedBounds)}`;
 
   return (
-    <div
-      ref={mapContainer}
-      className='relative h-[calc(100dvh-8rem)] rounded-card'
-    >
+    <div ref={mapContainer} className='relative h-[calc(100dvh-8rem)] rounded-card'>
       <RequestStatus
         key={`${activeRequestKey}:${activeStatus.isFetching}`}
         {...activeStatus}

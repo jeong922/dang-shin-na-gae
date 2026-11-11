@@ -546,4 +546,6 @@ export const useMapLibre = ({
       updateBounds();
     }
   }, [hasSearchCondition, updateBounds]);
+
+  return mapRef;
 };

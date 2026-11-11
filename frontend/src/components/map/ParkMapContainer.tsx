@@ -23,6 +23,7 @@ export const ParkMapContainer = () => {
   const [filters, setFilters] = useState<ParkFilterType>({});
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<ParkDetailTab>('info');
+  const [selectedFacilityId, setSelectedFacilityId] = useState<string | null>(null);
 
   const facilitiesActive = selectedPark !== null && activeTab === 'facilities';
 
@@ -46,11 +47,16 @@ export const ParkMapContainer = () => {
   const handleSelectPark = useCallback((park: ParkMap) => {
     setSelectedPark(park);
     setActiveTab('info');
+    setSelectedFacilityId(null);
   }, []);
 
   const handleClose = useCallback(() => {
     setSelectedPark(null);
     setActiveTab('info');
+  }, []);
+
+  const handleSelectFacility = useCallback((id: string) => {
+    setSelectedFacilityId((prev) => (prev === id ? null : id));
   }, []);
 
   const facilitiesContent = (
@@ -81,6 +87,11 @@ export const ParkMapContainer = () => {
           searchRequestKey={JSON.stringify([debouncedKeyword, filters])}
           hasSearchCondition={hasSearchCondition}
           selectedParkId={selectedPark?.id ?? null}
+          facilitiesActive={facilitiesActive}
+          facilities={facilities}
+          selectedPark={selectedPark}
+          selectedFacilityId={selectedFacilityId}
+          onSelectFacility={handleSelectFacility}
         />
       </Suspense>
 
