@@ -70,7 +70,45 @@ button {
   cursor: pointer;
 }
 
-:where(button, a, input, [role="link"]):focus-visible { outline: 2px solid var(--color-brand); outline-offset: 3px; }
+:where(button, a, input, [role='link']):focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 3px;
+}
+
 @media (prefers-reduced-motion: reduce) {
- *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.facility-filter-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.facility-filter-scroll:hover,
+.facility-filter-scroll:has(:focus-visible) {
+  scrollbar-color: var(--color-text-muted) transparent;
+}
+
+.facility-filter-scroll[data-dragging='true'],
+.facility-filter-scroll[data-dragging='true'] button {
+  cursor: grabbing;
+}
+
+.facility-filter-scroll::-webkit-scrollbar {
+  height: 6px;
+}
+
+.facility-filter-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: transparent;
+}
+
+.facility-filter-scroll:hover::-webkit-scrollbar-thumb,
+.facility-filter-scroll:has(:focus-visible)::-webkit-scrollbar-thumb {
+  background: var(--color-text-muted);
 }

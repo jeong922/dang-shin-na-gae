@@ -8,8 +8,9 @@ import { useDebounce } from '../../hooks/useDebounce';
 import { ActiveFilters } from '../park/ActiveFilters';
 import { ParkFilter } from '../park/ParkFilter';
 import { useNearbyFacilities } from '@/hooks/useNearbyFacilities';
-import type { ParkDetailTab } from '@/types/facility';
+import type { FacilityType, ParkDetailTab } from '@/types/facility';
 import { FacilitiesContent } from '../facilities/FacilitiesContent';
+import { FacilityTypeFilter } from '../facilities/FacilityTypeFilter';
 import { getFacilityCoordinateKey } from '@/utils/getFacilityCoordinateKey';
 
 const MapView = lazy(() =>
@@ -26,6 +27,7 @@ export const ParkMapContainer = () => {
   const [activeTab, setActiveTab] = useState<ParkDetailTab>('info');
   const [selectedFacilityId, setSelectedFacilityId] = useState<string | null>(null);
   const [facilityGroupKey, setFacilityGroupKey] = useState<string | null>(null);
+  const [facilityType, setFacilityType] = useState<FacilityType | ''>('');
 
   const facilitiesActive = selectedPark !== null && activeTab === 'facilities';
 
@@ -40,7 +42,7 @@ export const ParkMapContainer = () => {
     parkId: selectedPark?.id ?? null,
     enabled: facilitiesActive,
     radius: 1000,
-    type: '',
+    type: facilityType,
   });
 
   const hasSearchCondition =
@@ -51,6 +53,7 @@ export const ParkMapContainer = () => {
     setActiveTab('info');
     setSelectedFacilityId(null);
     setFacilityGroupKey(null);
+    setFacilityType('');
   }, []);
 
   const handleClose = useCallback(() => {
@@ -70,19 +73,34 @@ export const ParkMapContainer = () => {
     setFacilityGroupKey(key);
   }, []);
 
+  const handleFacilityTypeChange = (type: FacilityType | '') => {
+    if (type === facilityType) {
+      return;
+    }
+
+    // 필터가 바뀌면 이전 시설과 숫자 마커 선택을 해제
+    setFacilityType(type);
+    setSelectedFacilityId(null);
+    setFacilityGroupKey(null);
+  };
+
   const groupFacilities = facilities.filter((facility) => getFacilityCoordinateKey(facility) === facilityGroupKey);
   const facilitiesContent = (
-    <FacilitiesContent
-      facilities={groupFacilities.length > 1 ? groupFacilities : facilities}
-      selectedId={selectedFacilityId}
-      onSelect={(id) => setSelectedFacilityId((prev) => (prev === id ? null : id))}
-      onShowAll={groupFacilities.length > 1 ? () => setFacilityGroupKey(null) : undefined}
-      error={error}
-      isLoading={isLoading}
-      onRetry={() => {
-        void refetch();
-      }}
-    />
+    <>
+      <FacilityTypeFilter value={facilityType} onChange={handleFacilityTypeChange} />
+
+      <FacilitiesContent
+        facilities={groupFacilities.length > 1 ? groupFacilities : facilities}
+        selectedId={selectedFacilityId}
+        onSelect={(id) => setSelectedFacilityId((prev) => (prev === id ? null : id))}
+        onShowAll={groupFacilities.length > 1 ? () => setFacilityGroupKey(null) : undefined}
+        error={error}
+        isLoading={isLoading}
+        onRetry={() => {
+          void refetch();
+        }}
+      />
+    </>
   );
 
   return (
