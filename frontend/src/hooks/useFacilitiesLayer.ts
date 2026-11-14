@@ -4,6 +4,7 @@ import type { FeatureCollection, Point } from 'geojson';
 import type { FilterSpecification } from 'maplibre-gl';
 import { FACILITY_ICONS, type FacilityMapItem } from '../types/facility';
 import type { ParkMap } from '../types/park';
+import { getFacilityCoordinateKey } from '@/utils/getFacilityCoordinateKey';
 import createFacilityPin from '@/utils/createFacilityPin';
 
 interface Props {
@@ -13,14 +14,34 @@ interface Props {
   selectedPark: ParkMap | null;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  onSelectGroup: (coordinateKey: string) => void;
 }
 
 const PARK_LAYERS = ['parks-glow-layer', 'parks-layer', 'parks-selected-ring'];
-const FACILITY_LAYERS = ['facility-park-anchor', 'facility-dots', 'facility-icons', 'facility-selected-pin'];
+const FACILITY_LAYERS = [
+  'facility-park-anchor',
+  'facility-dots',
+  'facility-icons',
+  'facility-group',
+  'facility-group-count',
+  'facility-selected-pin',
+];
 const DEFAULT_PIN = 'facility-pin-default';
 
 // 레이어는 한 번 생성하고, 조회 결과와 선택 상태가 바뀔 때만 갱신
-export const useFacilitiesLayer = ({ mapRef, active, facilities, selectedPark: park, selectedId, onSelect }: Props) => {
+export const useFacilitiesLayer = ({
+  mapRef,
+  active,
+  facilities,
+  selectedPark: park,
+  selectedId,
+  onSelect,
+  onSelectGroup,
+}: Props) => {
+  const onSelectGroupRef = useRef(onSelectGroup);
+  useEffect(() => {
+    onSelectGroupRef.current = onSelectGroup;
+  }, [onSelectGroup]);
   const [ready, setReady] = useState(false);
   const onSelectRef = useRef(onSelect);
 
@@ -106,6 +127,34 @@ export const useFacilitiesLayer = ({ mapRef, active, facilities, selectedPark: p
         map.addImage(DEFAULT_PIN, defaultPin, { pixelRatio: 2 });
       }
 
+      // 좌표가 같은 시설은 숫자 마커 하나로 표시한다.
+      map.addLayer({
+        id: 'facility-group',
+        type: 'circle',
+        source: 'facilities-source',
+        filter: ['==', ['get', 'kind'], 'group'],
+        layout: { visibility: 'none' },
+        paint: {
+          'circle-radius': 12,
+          'circle-color': '#52677d',
+          'circle-stroke-color': '#fff',
+          'circle-stroke-width': 2,
+        },
+      });
+      map.addLayer({
+        id: 'facility-group-count',
+        type: 'symbol',
+        source: 'facilities-source',
+        filter: ['==', ['get', 'kind'], 'group'],
+        layout: {
+          visibility: 'none',
+          'text-field': ['to-string', ['get', 'count']],
+          'text-size': 12,
+          'text-allow-overlap': true,
+        },
+        paint: { 'text-color': '#fff' },
+      });
+
       // 핀 끝과 이름의 시작점을 같은 좌표에 두고, 이름에 아래쪽 여백 두기
       map.addLayer({
         id: 'facility-selected-pin',
@@ -164,7 +213,12 @@ export const useFacilitiesLayer = ({ mapRef, active, facilities, selectedPark: p
 
     // 점이나 아이콘을 클릭하면 시설 ID를 React의 선택 상태로 전달
     const click = (event: MapLayerMouseEvent) => {
-      const id = event.features?.[0]?.properties?.facilityId;
+      const properties = event.features?.[0]?.properties;
+      if (properties?.kind === 'group' && typeof properties.coordinateKey === 'string') {
+        onSelectGroupRef.current(properties.coordinateKey);
+        return;
+      }
+      const id = properties?.facilityId;
 
       if (typeof id === 'string') {
         onSelectRef.current(id);
@@ -179,7 +233,7 @@ export const useFacilitiesLayer = ({ mapRef, active, facilities, selectedPark: p
       map.getCanvas().style.cursor = '';
     };
 
-    const targets = ['facility-dots', 'facility-icons', 'facility-selected-pin'];
+    const targets = ['facility-dots', 'facility-icons', 'facility-group', 'facility-selected-pin'];
 
     map.on('click', targets, click);
 
@@ -218,6 +272,16 @@ export const useFacilitiesLayer = ({ mapRef, active, facilities, selectedPark: p
 
     // 각 시설을 [경도, 위도] 순서의 Point로 변환
     // 시설 탭을 닫으면 빈 배열을 보내 지도에서 시설 좌표를 지움
+    const coordinateGroups = new Map<string, FacilityMapItem[]>();
+    if (active) {
+      for (const facility of facilities) {
+        const key = getFacilityCoordinateKey(facility);
+        const group = coordinateGroups.get(key);
+        if (group) group.push(facility);
+        else coordinateGroups.set(key, [facility]);
+      }
+    }
+
     const data: FeatureCollection<Point> = {
       type: 'FeatureCollection',
       features: active
@@ -227,6 +291,7 @@ export const useFacilitiesLayer = ({ mapRef, active, facilities, selectedPark: p
             geometry: { type: 'Point', coordinates: [facility.lon, facility.lat] },
             properties: {
               kind: 'facility',
+              grouped: (coordinateGroups.get(getFacilityCoordinateKey(facility))?.length ?? 0) > 1,
               facilityId: facility.facilityId,
               name: facility.name,
               icon: FACILITY_ICONS[facility.facilityType],
@@ -235,6 +300,16 @@ export const useFacilitiesLayer = ({ mapRef, active, facilities, selectedPark: p
           }))
         : [],
     };
+
+    for (const [coordinateKey, group] of coordinateGroups) {
+      if (group.length < 2) continue;
+      const { lon, lat } = group[0];
+      data.features.push({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [lon, lat] },
+        properties: { kind: 'group', coordinateKey, count: group.length },
+      });
+    }
 
     if (active && park)
       data.features.push({
@@ -256,13 +331,22 @@ export const useFacilitiesLayer = ({ mapRef, active, facilities, selectedPark: p
     const unselectedFilter: FilterSpecification = [
       'all',
       ['==', ['get', 'kind'], 'facility'],
+      ['==', ['get', 'grouped'], false],
       ['!=', ['get', 'facilityId'], selectedId ?? ''],
     ];
 
     map.setFilter('facility-dots', unselectedFilter);
     map.setFilter('facility-icons', unselectedFilter);
+    const selected = facilities.find((facility) => facility.facilityId === selectedId);
+    const groupFilter: FilterSpecification = [
+      'all',
+      ['==', ['get', 'kind'], 'group'],
+      ['!=', ['get', 'coordinateKey'], selected ? getFacilityCoordinateKey(selected) : ''],
+    ];
+    map.setFilter('facility-group', groupFilter);
+    map.setFilter('facility-group-count', groupFilter);
     map.setFilter('facility-selected-pin', ['==', ['get', 'facilityId'], selectedId ?? '']);
-  }, [mapRef, ready, selectedId]);
+  }, [mapRef, ready, facilities, selectedId]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -271,15 +355,11 @@ export const useFacilitiesLayer = ({ mapRef, active, facilities, selectedPark: p
       return;
     }
 
-    const selected = facilities.find((facility) => facility.facilityId === selectedId);
     const bounds = new LngLatBounds();
 
-    if (selected) {
-      bounds.extend([selected.lon, selected.lat]);
-    } else {
-      bounds.extend([park.lon, park.lat]);
-      facilities.forEach((facility) => bounds.extend([facility.lon, facility.lat]));
-    }
+    bounds.extend([park.lon, park.lat]);
+
+    facilities.forEach((facility) => bounds.extend([facility.lon, facility.lat]));
 
     // 현재 시트가 덮고 있는 공간을 빼고, 남은 지도 영역 안에 시설을 맞춤
     const container = map.getContainer();
@@ -289,8 +369,38 @@ export const useFacilitiesLayer = ({ mapRef, active, facilities, selectedPark: p
 
     map.fitBounds(bounds, {
       padding: { top: Math.min(100, height * 0.15), bottom, left: 40, right: 40 },
-      maxZoom: selected ? 16 : 15,
+      maxZoom: 15,
       duration: 500,
     });
-  }, [mapRef, ready, active, facilities, park, selectedId]);
+  }, [mapRef, ready, active, facilities, park]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+
+    if (!map || !ready || !active || selectedId === null) {
+      return;
+    }
+
+    const selected = facilities.find((facility) => facility.facilityId === selectedId);
+
+    if (!selected) {
+      return;
+    }
+
+    const container = map.getContainer();
+    const sheet = container.parentElement?.querySelector('[data-map-sheet]');
+
+    if (!sheet) {
+      return;
+    }
+
+    // 핀 아래 이름까지 시트 위에 보이도록 필요한 거리만큼 위로 옮김
+    const sheetTop = sheet.getBoundingClientRect().top - container.getBoundingClientRect().top;
+    const pin = map.project([selected.lon, selected.lat]);
+    const distance = pin.y + 32 - sheetTop;
+
+    if (distance > 0) {
+      map.panBy([0, distance], { duration: 300 });
+    }
+  }, [mapRef, ready, active, facilities, selectedId]);
 };

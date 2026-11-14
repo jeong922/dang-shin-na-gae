@@ -20,6 +20,7 @@ interface Props {
   selectedPark: ParkMap | null;
   selectedFacilityId: string | null;
   onSelectFacility: (id: string) => void;
+  onSelectFacilityGroup: (coordinateKey: string) => void;
 }
 
 export const MapView = ({
@@ -34,6 +35,7 @@ export const MapView = ({
   selectedPark,
   selectedFacilityId,
   onSelectFacility,
+  onSelectFacilityGroup,
 }: Props) => {
   const mapContainer = useRef<HTMLDivElement | null>(null);
 
@@ -66,6 +68,7 @@ export const MapView = ({
     selectedPark,
     selectedId: selectedFacilityId,
     onSelect: onSelectFacility,
+    onSelectGroup: onSelectFacilityGroup,
   });
 
   const activeStatus = hasSearchCondition ? searchStatus : mapQuery;

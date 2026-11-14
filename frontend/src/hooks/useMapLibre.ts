@@ -133,6 +133,8 @@ export const useMapLibre = ({
       container: mapContainer.current,
 
       style: 'https://tiles.openfreemap.org/styles/bright',
+      // 시설 선택 시 아이콘과 이름을 페이드 없이 교체
+      fadeDuration: 0,
 
       center: [126.978, 37.5665],
       zoom: 13,

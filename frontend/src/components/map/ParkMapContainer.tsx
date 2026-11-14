@@ -10,6 +10,7 @@ import { ParkFilter } from '../park/ParkFilter';
 import { useNearbyFacilities } from '@/hooks/useNearbyFacilities';
 import type { ParkDetailTab } from '@/types/facility';
 import { FacilitiesContent } from '../facilities/FacilitiesContent';
+import { getFacilityCoordinateKey } from '@/utils/getFacilityCoordinateKey';
 
 const MapView = lazy(() =>
   import('./MapView').then(({ MapView }) => ({
@@ -24,6 +25,7 @@ export const ParkMapContainer = () => {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<ParkDetailTab>('info');
   const [selectedFacilityId, setSelectedFacilityId] = useState<string | null>(null);
+  const [facilityGroupKey, setFacilityGroupKey] = useState<string | null>(null);
 
   const facilitiesActive = selectedPark !== null && activeTab === 'facilities';
 
@@ -48,20 +50,33 @@ export const ParkMapContainer = () => {
     setSelectedPark(park);
     setActiveTab('info');
     setSelectedFacilityId(null);
+    setFacilityGroupKey(null);
   }, []);
 
   const handleClose = useCallback(() => {
     setSelectedPark(null);
     setActiveTab('info');
+    setSelectedFacilityId(null);
+    setFacilityGroupKey(null);
   }, []);
 
   const handleSelectFacility = useCallback((id: string) => {
+    setFacilityGroupKey(null);
     setSelectedFacilityId((prev) => (prev === id ? null : id));
   }, []);
 
+  const handleSelectFacilityGroup = useCallback((key: string) => {
+    setSelectedFacilityId(null);
+    setFacilityGroupKey(key);
+  }, []);
+
+  const groupFacilities = facilities.filter((facility) => getFacilityCoordinateKey(facility) === facilityGroupKey);
   const facilitiesContent = (
     <FacilitiesContent
-      facilities={facilities}
+      facilities={groupFacilities.length > 1 ? groupFacilities : facilities}
+      selectedId={selectedFacilityId}
+      onSelect={(id) => setSelectedFacilityId((prev) => (prev === id ? null : id))}
+      onShowAll={groupFacilities.length > 1 ? () => setFacilityGroupKey(null) : undefined}
       error={error}
       isLoading={isLoading}
       onRetry={() => {
@@ -92,6 +107,7 @@ export const ParkMapContainer = () => {
           selectedPark={selectedPark}
           selectedFacilityId={selectedFacilityId}
           onSelectFacility={handleSelectFacility}
+          onSelectFacilityGroup={handleSelectFacilityGroup}
         />
       </Suspense>
 
@@ -113,7 +129,11 @@ export const ParkMapContainer = () => {
           <ParkDetailContent
             park={selectedPark}
             activeTab={activeTab}
-            onTabChange={setActiveTab}
+            onTabChange={(tab) => {
+              setActiveTab(tab);
+              setSelectedFacilityId(null);
+              setFacilityGroupKey(null);
+            }}
             facilitiesContent={facilitiesContent}
           />
         )}
