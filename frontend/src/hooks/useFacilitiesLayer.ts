@@ -39,9 +39,11 @@ export const useFacilitiesLayer = ({
   onSelectGroup,
 }: Props) => {
   const onSelectGroupRef = useRef(onSelectGroup);
+
   useEffect(() => {
     onSelectGroupRef.current = onSelectGroup;
   }, [onSelectGroup]);
+
   const [ready, setReady] = useState(false);
   const onSelectRef = useRef(onSelect);
 
@@ -214,10 +216,12 @@ export const useFacilitiesLayer = ({
     // 점이나 아이콘을 클릭하면 시설 ID를 React의 선택 상태로 전달
     const click = (event: MapLayerMouseEvent) => {
       const properties = event.features?.[0]?.properties;
+
       if (properties?.kind === 'group' && typeof properties.coordinateKey === 'string') {
         onSelectGroupRef.current(properties.coordinateKey);
         return;
       }
+
       const id = properties?.facilityId;
 
       if (typeof id === 'string') {
@@ -258,9 +262,11 @@ export const useFacilitiesLayer = ({
 
   useEffect(() => {
     const map = mapRef.current;
+
     if (!map || !ready) {
       return;
     }
+
     // 시설 탭을 열면 공원 점을 숨기고, 닫으면 다시 표시
     PARK_LAYERS.forEach((id) => {
       if (map.getLayer(id)) {
@@ -302,8 +308,12 @@ export const useFacilitiesLayer = ({
     };
 
     for (const [coordinateKey, group] of coordinateGroups) {
-      if (group.length < 2) continue;
+      if (group.length < 2) {
+        continue;
+      }
+
       const { lon, lat } = group[0];
+
       data.features.push({
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [lon, lat] },
@@ -324,6 +334,7 @@ export const useFacilitiesLayer = ({
 
   useEffect(() => {
     const map = mapRef.current;
+
     if (!map || !ready) {
       return;
     }
@@ -337,12 +348,14 @@ export const useFacilitiesLayer = ({
 
     map.setFilter('facility-dots', unselectedFilter);
     map.setFilter('facility-icons', unselectedFilter);
+
     const selected = facilities.find((facility) => facility.facilityId === selectedId);
     const groupFilter: FilterSpecification = [
       'all',
       ['==', ['get', 'kind'], 'group'],
       ['!=', ['get', 'coordinateKey'], selected ? getFacilityCoordinateKey(selected) : ''],
     ];
+
     map.setFilter('facility-group', groupFilter);
     map.setFilter('facility-group-count', groupFilter);
     map.setFilter('facility-selected-pin', ['==', ['get', 'facilityId'], selectedId ?? '']);
