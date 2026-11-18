@@ -32,3 +32,32 @@ export interface FacilityMapResponse {
   items: FacilityMapItem[];
   total: number;
 }
+
+export interface FacilityDetail {
+  facilityId: string;
+  name: string;
+  businessCategory: string;
+  facilityCategory: string;
+  facilityType: FacilityType;
+  city: string;
+  district: string;
+  neighborhood: string | null;
+  lat: number;
+  lon: number;
+  roadAddress: string | null;
+  lotAddress: string | null;
+  phone: string | null;
+  website: string | null;
+  closedDays: string | null;
+  openingHours: string | null;
+  parkingAvailable: string | null;
+  admissionFee: string | null;
+  petExclusive: string | null;
+  allowedPetSize: string | null;
+  petRestrictions: string | null;
+  petExtraFee: string | null;
+  indoor: string | null;
+  outdoor: string | null;
+  description: string | null;
+  recordUpdatedAt: string | null;
+}
