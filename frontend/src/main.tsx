@@ -3,7 +3,6 @@ import { StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, RouterProvider } from 'react-router';
-
 import { RootLayout } from './layouts/RootLayout.tsx';
 import { LoadingOverlay } from './components/ui/loading/LoadingOverlay.tsx';
 
@@ -56,6 +55,16 @@ const router = createBrowserRouter([
 
           return {
             Component: ParkDetailPage,
+          };
+        },
+      },
+      {
+        path: 'facility/:facilityId',
+        lazy: async () => {
+          const { default: FacilityPage } = await import('./pages/FacilityPage');
+
+          return {
+            Component: FacilityPage,
           };
         },
       },

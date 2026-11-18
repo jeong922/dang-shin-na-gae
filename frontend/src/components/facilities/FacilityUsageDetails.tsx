@@ -1,5 +1,6 @@
 import type { FacilityMapItem } from '@/types/facility';
 import { ChevronRight } from 'lucide-react';
+import { Link } from 'react-router';
 
 export const FacilityUsageDetails = ({ facility }: { facility: FacilityMapItem }) => {
   const details = [
@@ -19,14 +20,13 @@ export const FacilityUsageDetails = ({ facility }: { facility: FacilityMapItem }
         ))}
       </dl>
       <div className='mt-2 flex justify-end'>
-        {/* 상세페이지 이동 추가하기 */}
-        <button
-          type='button'
+        <Link
+          to={`/facility/${facility.facilityId}`}
           className='inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-button px-3.5 text-sm font-medium leading-5 text-text-primary transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
         >
           상세 보기
           <ChevronRight size={16} className='shrink-0' aria-hidden='true' />
-        </button>
+        </Link>
       </div>
     </div>
   );
