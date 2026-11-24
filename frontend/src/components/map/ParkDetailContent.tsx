@@ -12,9 +12,10 @@ interface Props {
   activeTab: ParkDetailTab;
   onTabChange: (tab: ParkDetailTab) => void;
   facilitiesContent?: ReactNode;
+  onOpenDetail?: () => void;
 }
 
-export const ParkDetailContent = ({ park, activeTab, onTabChange, facilitiesContent }: Props) => {
+export const ParkDetailContent = ({ park, activeTab, onTabChange, facilitiesContent, onOpenDetail }: Props) => {
   return (
     <>
       <div className='relative flex min-h-20 items-start justify-between'>
@@ -36,7 +37,9 @@ export const ParkDetailContent = ({ park, activeTab, onTabChange, facilitiesCont
       <ParkDetailTabs activeTab={activeTab} onTabChange={onTabChange} />
 
       {/* 공원 정보 */}
-      {activeTab === 'info' && <ParkInfoPanel park={park} onShowFacilities={() => onTabChange('facilities')} />}
+      {activeTab === 'info' && (
+        <ParkInfoPanel park={park} onShowFacilities={() => onTabChange('facilities')} onOpenDetail={onOpenDetail} />
+      )}
 
       {/* 주변 시설 목록 */}
       {activeTab === 'facilities' && facilitiesContent}

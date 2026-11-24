@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useState } from 'react';
+import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import type { ParkFilter as ParkFilterType, ParkMap } from '../../types/park';
 import { BottomSheet } from '../ui/BottomSheet';
 import { ParkDetailContent } from './ParkDetailContent';
@@ -12,6 +12,10 @@ import type { FacilityType, ParkDetailTab } from '@/types/facility';
 import { FacilitiesContent } from '../facilities/FacilitiesContent';
 import { FacilityTypeFilter } from '../facilities/FacilityTypeFilter';
 import { getFacilityCoordinateKey } from '@/utils/getFacilityCoordinateKey';
+import { toParkMap } from '@/utils/toParkMap';
+import { useLocation, useSearchParams } from 'react-router';
+import { usePark } from '@/hooks/usePark';
+import { getMapCamera, saveMapCamera, type MapCamera } from '../../utils/mapCamera';
 
 const MapView = lazy(() =>
   import('./MapView').then(({ MapView }) => ({
@@ -20,14 +24,33 @@ const MapView = lazy(() =>
 );
 
 export const ParkMapContainer = () => {
-  const [selectedPark, setSelectedPark] = useState<ParkMap | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const parkId = Number(searchParams.get('parkId'));
+  const { key } = useLocation();
+  const [initialParkId] = useState(parkId);
+  const [initialCamera] = useState(() => getMapCamera(key));
+  const cameraRef = useRef<{ readCamera: () => MapCamera | undefined }>(null);
+  const rememberCamera = () => {
+    const camera = cameraRef.current?.readCamera();
+    if (camera) saveMapCamera(key, camera);
+  };
+  const [clickedPark, setClickedPark] = useState<ParkMap | null>(null);
   const [keyword, setKeyword] = useState<string>('');
   const [filters, setFilters] = useState<ParkFilterType>({});
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<ParkDetailTab>('info');
-  const [selectedFacilityId, setSelectedFacilityId] = useState<string | null>(null);
+  const activeTab = searchParams.get('tab') === 'facilities' ? 'facilities' : 'info';
+  const selectedFacilityId = activeTab === 'facilities' ? searchParams.get('facilityId') : null;
   const [facilityGroupKey, setFacilityGroupKey] = useState<string | null>(null);
   const [facilityType, setFacilityType] = useState<FacilityType | ''>('');
+
+  const matchingPark = clickedPark?.id === parkId ? clickedPark : null;
+
+  const { park: parkDetail } = usePark({ id: parkId, enabled: !matchingPark && Number.isSafeInteger(parkId) });
+
+  const selectedPark = useMemo(
+    () => matchingPark ?? (parkDetail ? toParkMap(parkDetail) : null),
+    [matchingPark, parkDetail],
+  );
 
   const facilitiesActive = selectedPark !== null && activeTab === 'facilities';
 
@@ -48,39 +71,58 @@ export const ParkMapContainer = () => {
   const hasSearchCondition =
     debouncedKeyword.trim().length > 0 || Object.values(filters).some((values) => values?.length > 0);
 
-  const handleSelectPark = useCallback((park: ParkMap) => {
-    setSelectedPark(park);
-    setActiveTab('info');
-    setSelectedFacilityId(null);
+  const updateSelection = (id: number | null, tab: ParkDetailTab = 'info', facilityId: string | null = null) => {
+    const params = new URLSearchParams(searchParams);
+    params.delete('parkId');
+    params.delete('tab');
+    params.delete('facilityId');
+
+    if (id !== null) {
+      params.set('parkId', String(id));
+    }
+    if (tab === 'facilities') {
+      params.set('tab', tab);
+    }
+    if (facilityId !== null) {
+      params.set('facilityId', facilityId);
+    }
+
+    setSearchParams(params, { replace: true });
+  };
+
+  const handleSelectPark = (park: ParkMap) => {
+    setClickedPark(park);
+    updateSelection(park.id);
     setFacilityGroupKey(null);
     setFacilityType('');
-  }, []);
+  };
 
-  const handleClose = useCallback(() => {
-    setSelectedPark(null);
-    setActiveTab('info');
-    setSelectedFacilityId(null);
+  const handleClose = () => {
+    updateSelection(null);
     setFacilityGroupKey(null);
-  }, []);
+  };
 
-  const handleSelectFacility = useCallback((id: string) => {
+  const toggleFacility = (id: string) => {
+    updateSelection(parkId, activeTab, selectedFacilityId === id ? null : id);
+  };
+
+  const handleSelectFacility = (id: string) => {
     setFacilityGroupKey(null);
-    setSelectedFacilityId((prev) => (prev === id ? null : id));
-  }, []);
+    toggleFacility(id);
+  };
 
-  const handleSelectFacilityGroup = useCallback((key: string) => {
-    setSelectedFacilityId(null);
+  const handleSelectFacilityGroup = (key: string) => {
+    updateSelection(parkId, activeTab);
     setFacilityGroupKey(key);
-  }, []);
+  };
 
   const handleFacilityTypeChange = (type: FacilityType | '') => {
     if (type === facilityType) {
       return;
     }
 
-    // 필터가 바뀌면 이전 시설과 숫자 마커 선택을 해제
     setFacilityType(type);
-    setSelectedFacilityId(null);
+    updateSelection(parkId, activeTab);
     setFacilityGroupKey(null);
   };
 
@@ -92,7 +134,8 @@ export const ParkMapContainer = () => {
       <FacilitiesContent
         facilities={groupFacilities.length > 1 ? groupFacilities : facilities}
         selectedId={selectedFacilityId}
-        onSelect={(id) => setSelectedFacilityId((prev) => (prev === id ? null : id))}
+        onSelect={toggleFacility}
+        onOpenDetail={rememberCamera}
         onShowAll={groupFacilities.length > 1 ? () => setFacilityGroupKey(null) : undefined}
         error={error}
         isLoading={isLoading}
@@ -114,6 +157,9 @@ export const ParkMapContainer = () => {
 
       <Suspense fallback={<div className='h-[calc(100dvh-8rem)] animate-pulse rounded-card bg-slate-100' />}>
         <MapView
+          cameraRef={cameraRef}
+          initialCamera={initialCamera}
+          initialParkId={initialParkId}
           onSelectPark={handleSelectPark}
           searchResults={searchQuery.parks}
           searchStatus={searchQuery}
@@ -145,11 +191,11 @@ export const ParkMapContainer = () => {
       <BottomSheet open={!!selectedPark && !isFilterOpen} onClose={handleClose} modal={false} compact>
         {selectedPark && (
           <ParkDetailContent
+            onOpenDetail={rememberCamera}
             park={selectedPark}
             activeTab={activeTab}
             onTabChange={(tab) => {
-              setActiveTab(tab);
-              setSelectedFacilityId(null);
+              updateSelection(parkId, tab);
               setFacilityGroupKey(null);
             }}
             facilitiesContent={facilitiesContent}

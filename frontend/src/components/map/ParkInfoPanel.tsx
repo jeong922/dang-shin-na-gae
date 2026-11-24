@@ -14,9 +14,10 @@ import { Badge } from '../ui/Badge';
 interface Props {
   park: ParkMap;
   onShowFacilities: () => void;
+  onOpenDetail?: () => void;
 }
 
-export const ParkInfoPanel = ({ park, onShowFacilities }: Props) => {
+export const ParkInfoPanel = ({ park, onShowFacilities, onOpenDetail }: Props) => {
   const navigate = useNavigate();
 
   const stats = [
@@ -74,7 +75,14 @@ export const ParkInfoPanel = ({ park, onShowFacilities }: Props) => {
 
       <div className='mt-4 grid grid-cols-2 gap-3'>
         <CompareButton id={park.id} name={park.name} className='min-h-12 px-2' />
-        <Button variant='primary' className='min-h-12' onClick={() => navigate(`/parks/${park.id}`)}>
+        <Button
+          variant='primary'
+          className='min-h-12'
+          onClick={() => {
+            onOpenDetail?.();
+            navigate(`/parks/${park.id}`);
+          }}
+        >
           상세보기
         </Button>
       </div>

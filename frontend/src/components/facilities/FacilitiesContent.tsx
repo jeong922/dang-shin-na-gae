@@ -11,6 +11,7 @@ interface Props {
   selectedId: string | null;
   onSelect: (id: string) => void;
   onShowAll?: () => void;
+  onOpenDetail?: () => void;
 }
 
 export const FacilitiesContent = ({
@@ -21,6 +22,7 @@ export const FacilitiesContent = ({
   selectedId,
   onSelect,
   onShowAll,
+  onOpenDetail,
 }: Props) => {
   const selectedRow = useRef<HTMLLIElement>(null);
 
@@ -116,7 +118,9 @@ export const FacilitiesContent = ({
               </span>
             </button>
 
-            {selectedId === facility.facilityId && <FacilityUsageDetails facility={facility} />}
+            {selectedId === facility.facilityId && (
+              <FacilityUsageDetails facility={facility} onOpenDetail={onOpenDetail} />
+            )}
           </li>
         ))}
       </ul>

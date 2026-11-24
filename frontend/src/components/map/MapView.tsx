@@ -1,5 +1,5 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import type { Bounds, ParkMap } from '../../types/park';
 import { useMapParks } from '../../hooks/useMapParks';
 import { useMapLibre } from '../../hooks/useMapLibre';
@@ -7,8 +7,12 @@ import { useDebounce } from '../../hooks/useDebounce';
 import { RequestStatus, type RequestState } from '../ui/RequestStatus';
 import { useFacilitiesLayer } from '@/hooks/useFacilitiesLayer';
 import type { FacilityMapItem } from '@/types/facility';
+import type { MapCamera } from '../../utils/mapCamera';
 
 interface Props {
+  cameraRef: Ref<{ readCamera: () => MapCamera | undefined }>;
+  initialCamera?: MapCamera;
+  initialParkId: number;
   onSelectPark: (park: ParkMap) => void;
   searchResults: ParkMap[];
   selectedParkId: number | null;
@@ -24,6 +28,9 @@ interface Props {
 }
 
 export const MapView = ({
+  cameraRef,
+  initialCamera,
+  initialParkId,
   onSelectPark,
   searchResults,
   hasSearchCondition,
@@ -52,6 +59,7 @@ export const MapView = ({
   }, []);
 
   const mapRef = useMapLibre({
+    initialCamera,
     mapContainer,
     parks: mapQuery.parks,
     searchResults,
@@ -60,6 +68,31 @@ export const MapView = ({
     selectedParkId,
     onBoundsChange: handleBoundsChange,
   });
+
+  useImperativeHandle(
+    cameraRef,
+    () => ({
+      readCamera: () => {
+        const map = mapRef.current;
+        if (!map) return;
+
+        const { lng, lat } = map.getCenter();
+        return { center: [lng, lat], zoom: map.getZoom() };
+      },
+    }),
+    [mapRef],
+  );
+
+  const centeredMap = useRef<typeof mapRef.current>(null);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (initialCamera || !map || centeredMap.current === map || selectedPark?.id !== initialParkId) {
+      return;
+    }
+
+    centeredMap.current = map;
+    map.jumpTo({ center: [selectedPark.lon, selectedPark.lat] });
+  }, [initialCamera, initialParkId, mapRef, selectedPark]);
 
   useFacilitiesLayer({
     mapRef,
