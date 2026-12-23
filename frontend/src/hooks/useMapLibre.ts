@@ -1,12 +1,13 @@
 import { GeoJSONSource, LngLatBounds, Map as MapLibreMap, NavigationControl } from 'maplibre-gl';
 import type { FilterSpecification } from 'maplibre-gl';
 import { setupMapLibre } from '@/lib/maplibre';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef } from 'react';
 import type { Bounds, ParkMap } from '../types/park';
 
 setupMapLibre();
 
 interface Props {
+  initialCamera?: { center: [number, number]; zoom: number };
   mapContainer: React.RefObject<HTMLDivElement | null>;
   parks: ParkMap[];
   searchResults: ParkMap[];
@@ -17,6 +18,7 @@ interface Props {
 }
 
 export const useMapLibre = ({
+  initialCamera,
   mapContainer,
   parks,
   searchResults,
@@ -26,6 +28,7 @@ export const useMapLibre = ({
   onBoundsChange,
 }: Props) => {
   const mapRef = useRef<MapLibreMap | null>(null);
+  const selectPark = useEffectEvent(onSelectPark);
 
   // 지도 이벤트에서 최신 검색 상태를 참조하기 위한 Ref
   const hasSearchConditionRef = useRef(hasSearchCondition);
@@ -133,9 +136,11 @@ export const useMapLibre = ({
       container: mapContainer.current,
 
       style: 'https://tiles.openfreemap.org/styles/bright',
+      // 시설 선택 시 아이콘과 이름을 페이드 없이 교체
+      fadeDuration: 0,
 
-      center: [126.978, 37.5665],
-      zoom: 13,
+      center: initialCamera?.center ?? [126.978, 37.5665],
+      zoom: initialCamera?.zoom ?? 13,
 
       minZoom: 10,
       maxZoom: 18,
@@ -363,7 +368,7 @@ export const useMapLibre = ({
       const park = markerParksRef.current.find((park) => park.id === parkId);
 
       if (park) {
-        onSelectPark(park);
+        selectPark(park);
       }
     });
 
@@ -444,7 +449,7 @@ export const useMapLibre = ({
       map.remove();
       mapRef.current = null;
     };
-  }, [mapContainer, onSelectPark, updateBounds]);
+  }, [initialCamera, mapContainer, updateBounds]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -546,4 +551,6 @@ export const useMapLibre = ({
       updateBounds();
     }
   }, [hasSearchCondition, updateBounds]);
+
+  return mapRef;
 };

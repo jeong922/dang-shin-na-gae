@@ -118,10 +118,18 @@ export const ParkDetail = () => {
       </section>
 
       <section className='overflow-hidden rounded-card border border-border'>
-        <ImageWithFallback src={park.images.image} alt={park.name} className='h-56 sm:h-80 lg:h-96 w-full object-cover' />
+        <ImageWithFallback
+          src={park.images.image}
+          alt={park.name}
+          className='h-56 sm:h-80 lg:h-96 w-full object-cover'
+        />
       </section>
 
-      <ParkStats stats={parkStats} className='grid-cols-2 md:grid-cols-4 border-y border-border py-3' variant='detail' />
+      <ParkStats
+        stats={parkStats}
+        className='grid-cols-2 md:grid-cols-4 border-y border-border py-3'
+        variant='detail'
+      />
 
       <CardSection title='공원 소개'>
         <p className='whitespace-pre-line leading-8 text-text-secondary'>{park.description}</p>

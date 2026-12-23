@@ -26,4 +26,7 @@ def load_facilities():
     if df["facility_id"].isna().any() or df["facility_id"].duplicated().any():
         raise ValueError("시설 ID에 결측 또는 중복이 있습니다.")
 
+    # 펜션 제외
+    df = df.loc[df["facility_type"] != "펜션"].copy()
+
     return df

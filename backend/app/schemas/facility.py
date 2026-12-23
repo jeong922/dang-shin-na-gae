@@ -15,7 +15,6 @@ FacilityType = Literal[
     "미술관",
     "식당",
     "박물관",
-    "펜션",
 ]
 
 

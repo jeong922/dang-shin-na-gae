@@ -1,3 +1,5 @@
+from uuid import UUID
+
 import pandas as pd
 
 from app.schemas.facility import FacilityType
@@ -17,6 +19,11 @@ MAP_COLUMNS = [
     "indoor",
     "outdoor",
     "opening_hours",
+]
+
+LIST_COLUMNS = MAP_COLUMNS + [
+    "road_address",
+    "lot_address",
 ]
 
 
@@ -86,3 +93,48 @@ def get_map_facilities(
         "items": [format_facility(row) for row in df[MAP_COLUMNS].to_dict("records")],
         "total": len(df),
     }
+
+
+def get_facilities(
+    park_id: int,
+    radius_meters: float,
+    facility_type: list[FacilityType] | None = None,
+    page: int = 1,
+    page_size: int = 20,
+):
+
+    df = nearby_facilities(
+        park_id=park_id,
+        radius_meters=radius_meters,
+        facility_type=facility_type,
+    )
+
+    if df is None:
+        return None
+
+    total = len(df)
+
+    # 페이지네이션
+    start = (page - 1) * page_size
+    end = start + page_size
+
+    return {
+        "items": [
+            format_facility(row)
+            for row in df.iloc[start:end][LIST_COLUMNS].to_dict("records")
+        ],
+        "page": page,
+        "pageSize": page_size,
+        "total": total,
+        "totalPages": (total + page_size - 1) // page_size,
+    }
+
+
+def get_facility(facility_id: UUID):
+    df = load_facilities()
+    facility = df.loc[df["facility_id"] == str(facility_id)]
+
+    if facility.empty:
+        return None
+
+    return format_facility(facility.iloc[0].to_dict())

@@ -1,49 +1,26 @@
-import { Dog, MapPin, Maximize2, Mountain, TrendingUp } from 'lucide-react';
-import { useNavigate } from 'react-router';
+import { MapPin } from 'lucide-react';
 import type { ParkMap } from '../../types/park';
-import { formatArea, formatMeter, formatPercent } from '../../utils/format';
 import { DIFFICULTY_OPTIONS } from '../../constants/difficulty';
-import { PET_STATUS_OPTIONS } from '../../constants/petStatus';
-import { DifficultyGuide } from '../guide/DifficultyGuide';
-import { ParkStats } from '../park/ParkStats';
 import { DifficultyBadge } from '../park/DifficultyBadge';
-import { Badge } from '../ui/Badge';
-import { PetStatus } from '../park/PetStatus';
-import { Button } from '../ui/Button';
-import { CompareButton } from '../park/CompareButton';
+import type { ReactNode } from 'react';
+import { ParkInfoPanel } from './ParkInfoPanel';
+import { ParkDetailTabs } from './ParkDetailTabs';
+import type { ParkDetailTab } from '@/types/facility';
 
 interface Props {
   park: ParkMap;
+  activeTab: ParkDetailTab;
+  onTabChange: (tab: ParkDetailTab) => void;
+  facilitiesContent?: ReactNode;
+  onOpenDetail?: () => void;
 }
 
-export const ParkDetailContent = ({ park }: Props) => {
-  const navigate = useNavigate();
-
-  const stats = [
-    {
-      icon: <Maximize2 size={18} />,
-      label: '면적',
-      value: formatArea(park.area),
-    },
-    {
-      icon: <TrendingUp size={18} />,
-      label: '평균 경사도',
-      value: formatPercent(park.avgSlope),
-    },
-    {
-      icon: <Mountain size={18} />,
-      label: '고도 차이',
-      value: `${formatMeter(park.elevationDiff)}m`,
-    },
-  ];
-
+export const ParkDetailContent = ({ park, activeTab, onTabChange, facilitiesContent, onOpenDetail }: Props) => {
   return (
     <>
       <div className='relative flex min-h-20 items-start justify-between'>
         <div className='pr-20'>
-          <h2 className='text-heading font-semibold tracking-tight text-text-primary'>
-            {park.name}
-          </h2>
+          <h2 className='text-heading font-semibold tracking-tight text-text-primary'>{park.name}</h2>
 
           <div className='mt-2 flex items-center gap-1.5 text-sm text-text-muted'>
             <MapPin size={15} className='shrink-0' />
@@ -56,50 +33,16 @@ export const ParkDetailContent = ({ park }: Props) => {
         </div>
       </div>
 
-      <div className='mt-4'>
-        <ParkStats stats={stats} className='grid-cols-2 sm:grid-cols-3 gap-3' />
-      </div>
+      {/* 공원 정보, 주변 시설 전환 탭 */}
+      <ParkDetailTabs activeTab={activeTab} onTabChange={onTabChange} />
 
-      <div className='mt-4 border-t border-border pt-4'>
-        <PetStatus status={PET_STATUS_OPTIONS[park.petStatus]} />
+      {/* 공원 정보 */}
+      {activeTab === 'info' && (
+        <ParkInfoPanel park={park} onShowFacilities={() => onTabChange('facilities')} onOpenDetail={onOpenDetail} />
+      )}
 
-        {park.petRestrictedLocations.length > 0 && (
-          <div className='mt-3'>
-            <p className='text-sm text-text-muted'>출입 제한 구역</p>
-
-            <div className='mt-2 flex flex-wrap gap-2'>
-              {park.petRestrictedLocations.map((location) => (
-                <Badge key={location} className='text-text-primary '>
-                  {location}
-                </Badge>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {park.serviceAnimalAllowed && (
-          <div className='mt-3 flex items-center gap-2 rounded-button bg-white px-3 py-2 text-sm text-text-muted'>
-            <Dog size={16} className='shrink-0 text-brand' />
-            <span>안내견은 제한 구역에서도 출입 가능합니다.</span>
-          </div>
-        )}
-      </div>
-
-      <DifficultyGuide />
-      <div className='mt-4 grid grid-cols-2 gap-3'>
-        <CompareButton
-          id={park.id}
-          name={park.name}
-          className='min-h-12 px-2'
-        />
-        <Button
-          variant='primary'
-          className='min-h-12'
-          onClick={() => navigate(`/parks/${park.id}`)}
-        >
-          상세보기
-        </Button>
-      </div>
+      {/* 주변 시설 목록 */}
+      {activeTab === 'facilities' && facilitiesContent}
     </>
   );
 };
