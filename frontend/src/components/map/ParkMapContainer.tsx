@@ -23,6 +23,8 @@ const MapView = lazy(() =>
   })),
 );
 
+const facilityTypes = Object.keys(FACILITY_ICONS) as FacilityType[];
+
 export const ParkMapContainer = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const parkId = Number(searchParams.get('parkId'));
@@ -42,7 +44,7 @@ export const ParkMapContainer = () => {
   const selectedFacilityId = activeTab === 'facilities' ? searchParams.get('facilityId') : null;
   const [facilityGroupKey, setFacilityGroupKey] = useState<string | null>(null);
   const typeParam = searchParams.get('facilityType');
-  const facilityType = typeParam && Object.hasOwn(FACILITY_ICONS, typeParam) ? (typeParam as FacilityType) : '';
+  const facilityType = facilityTypes.find((type) => FACILITY_ICONS[type] === typeParam || type === typeParam) ?? '';
   const [restoredKey] = useState(initialCamera ? key : null);
 
   const matchingPark = clickedPark?.id === parkId ? clickedPark : null;
@@ -87,7 +89,7 @@ export const ParkMapContainer = () => {
 
     if (id !== null) {
       params.set('parkId', String(id));
-      if (type) params.set('facilityType', type);
+      if (type) params.set('facilityType', FACILITY_ICONS[type]);
     }
     if (tab === 'facilities') {
       params.set('tab', tab);

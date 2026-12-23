@@ -33,12 +33,14 @@ it('시설 상세에서 뒤로가면 선택한 유형으로 목록을 다시 조
       { path: '/', element: <ParkMapContainer /> },
       { path: '/facilities/:id', element: <div /> },
     ],
-    { initialEntries: ['/?parkId=1&tab=facilities'] },
+    { initialEntries: ['/?parkId=1&tab=facilities&facilityType=박물관'] },
   );
   const cafe = () => Array.from(container.querySelectorAll('button')).find((button) => button.textContent === '카페')!;
   try {
     await act(async () => root.render(<RouterProvider router={router} />));
+    expect(useNearbyFacilities).toHaveBeenLastCalledWith(expect.objectContaining({ type: '박물관' }));
     await act(async () => cafe().click());
+    expect(new URLSearchParams(router.state.location.search).get('facilityType')).toBe('cafe');
     await act(async () => container.querySelector<HTMLButtonElement>('[data-select]')!.click());
     await act(async () => {
       await router.navigate('/facilities/1');
