@@ -1,10 +1,16 @@
-import { FACILITY_ICONS, type FacilityMapItem } from '@/types/facility';
+import { FACILITY_ICONS, type FacilityMapItem, type FacilityType } from '@/types/facility';
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useRef } from 'react';
+import { FacilitiesSkeleton } from './FacilitiesSkeleton';
+import { FacilitiesEmpty } from './FacilitiesEmpty';
+import { FacilitiesError } from './FacilitiesError';
 import { FacilityUsageDetails } from './FacilityUsageDetails';
 
 interface Props {
   facilities: FacilityMapItem[];
+  facilityType: FacilityType | '';
+  onClearFilter: () => void;
+  onFindPark: () => void;
   error: Error | null;
   isLoading: boolean;
   onRetry: () => void;
@@ -16,6 +22,9 @@ interface Props {
 
 export const FacilitiesContent = ({
   facilities,
+  facilityType,
+  onClearFilter,
+  onFindPark,
   isLoading,
   error,
   onRetry,
@@ -44,31 +53,12 @@ export const FacilitiesContent = ({
     }
   }, [selectedId, facilities, isLoading, error]);
 
-  if (isLoading) {
-    return (
-      <div className='mt-4' aria-live='polite'>
-        <p className='text-sm text-text-secondary'>주변 시설을 찾고 있어요…</p>
-      </div>
-    );
-  }
+  if (isLoading) return <FacilitiesSkeleton />;
 
-  if (error) {
-    return (
-      <div className='mt-4 text-sm' role='alert'>
-        <p>주변 시설을 불러오지 못했어요.</p>
-        <button type='button' className='mt-2 rounded-button border border-border px-3 py-2' onClick={onRetry}>
-          다시 시도
-        </button>
-      </div>
-    );
-  }
+  if (error) return <FacilitiesError onRetry={onRetry} />;
 
   if (facilities.length === 0) {
-    return (
-      <div className='mt-4' aria-live='polite'>
-        <p className='text-sm text-text-secondary'>반경 1km 내 주변 시설이 없어요.</p>
-      </div>
-    );
+    return <FacilitiesEmpty facilityType={facilityType} onClearFilter={onClearFilter} onFindPark={onFindPark} />;
   }
 
   return (

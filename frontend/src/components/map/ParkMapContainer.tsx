@@ -141,6 +141,9 @@ export const ParkMapContainer = () => {
       <FacilityTypeFilter value={facilityType} onChange={handleFacilityTypeChange} />
 
       <FacilitiesContent
+        facilityType={facilityType}
+        onClearFilter={() => handleFacilityTypeChange('')}
+        onFindPark={handleClose}
         facilities={groupFacilities.length > 1 ? groupFacilities : facilities}
         selectedId={selectedFacilityId}
         onSelect={toggleFacility}
