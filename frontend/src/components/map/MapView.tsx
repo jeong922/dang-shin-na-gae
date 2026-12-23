@@ -12,6 +12,7 @@ import type { MapCamera } from '../../utils/mapCamera';
 interface Props {
   cameraRef: Ref<{ readCamera: () => MapCamera | undefined }>;
   initialCamera?: MapCamera;
+  restoringCamera: boolean;
   initialParkId: number;
   onSelectPark: (park: ParkMap) => void;
   searchResults: ParkMap[];
@@ -30,6 +31,7 @@ interface Props {
 export const MapView = ({
   cameraRef,
   initialCamera,
+  restoringCamera,
   initialParkId,
   onSelectPark,
   searchResults,
@@ -96,6 +98,7 @@ export const MapView = ({
 
   useFacilitiesLayer({
     mapRef,
+    restoringCamera,
     active: facilitiesActive,
     facilities,
     selectedPark,

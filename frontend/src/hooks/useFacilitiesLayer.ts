@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react';
 import { LngLatBounds, type GeoJSONSource, type Map as MapLibreMap, type MapLayerMouseEvent } from 'maplibre-gl';
 import type { FeatureCollection, Point } from 'geojson';
 import type { FilterSpecification } from 'maplibre-gl';
@@ -10,6 +10,7 @@ import createFacilityPin from '@/utils/createFacilityPin';
 interface Props {
   mapRef: RefObject<MapLibreMap | null>;
   active: boolean;
+  restoringCamera: boolean;
   facilities: FacilityMapItem[];
   selectedPark: ParkMap | null;
   selectedId: string | null;
@@ -32,6 +33,7 @@ const DEFAULT_PIN = 'facility-pin-default';
 export const useFacilitiesLayer = ({
   mapRef,
   active,
+  restoringCamera,
   facilities,
   selectedPark: park,
   selectedId,
@@ -45,6 +47,12 @@ export const useFacilitiesLayer = ({
   }, [onSelectGroup]);
 
   const [ready, setReady] = useState(false);
+  const [imageVersion, setImageVersion] = useState(0);
+  const onIconLoaded = useEffectEvent((name: string) => {
+    if (active && facilities.some((item) => FACILITY_ICONS[item.facilityType] === name)) {
+      setImageVersion((version) => version + 1);
+    }
+  });
   const onSelectRef = useRef(onSelect);
 
   useEffect(() => {
@@ -165,7 +173,7 @@ export const useFacilitiesLayer = ({
         filter: ['==', ['get', 'facilityId'], ''],
         layout: {
           visibility: 'none',
-          'icon-image': ['coalesce', ['image', ['get', 'pin']], ['image', DEFAULT_PIN]],
+          'icon-image': ['get', 'pin'],
           'icon-anchor': 'bottom',
           'icon-allow-overlap': true,
           'text-field': ['get', 'name'],
@@ -194,15 +202,16 @@ export const useFacilitiesLayer = ({
               return;
             }
 
+            const pin = createFacilityPin(data);
             if (!map.hasImage(name)) {
               map.addImage(name, data, { pixelRatio: data.width / 28 });
             }
 
-            const pin = createFacilityPin(data);
-
-            if (pin) {
+            if (pin && !map.hasImage(`facility-pin-${name}`)) {
               map.addImage(`facility-pin-${name}`, pin, { pixelRatio: 2 });
             }
+            // 뒤로가기 시 캐시된 시설이 이미지보다 먼저 표시될 수 있다.
+            onIconLoaded(name);
           })
           .catch((error) => {
             /* 실패한 아이콘은 circle 레이어로 표시 */
@@ -275,6 +284,11 @@ export const useFacilitiesLayer = ({
     });
 
     FACILITY_LAYERS.forEach((id) => map.setLayoutProperty(id, 'visibility', active ? 'visible' : 'none'));
+  }, [mapRef, ready, active]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
 
     // 각 시설을 [경도, 위도] 순서의 Point로 변환
     // 시설 탭을 닫으면 빈 배열을 보내 지도에서 시설 좌표를 지움
@@ -291,19 +305,23 @@ export const useFacilitiesLayer = ({
     const data: FeatureCollection<Point> = {
       type: 'FeatureCollection',
       features: active
-        ? facilities.map((facility) => ({
-            type: 'Feature',
-            id: facility.facilityId,
-            geometry: { type: 'Point', coordinates: [facility.lon, facility.lat] },
-            properties: {
-              kind: 'facility',
-              grouped: (coordinateGroups.get(getFacilityCoordinateKey(facility))?.length ?? 0) > 1,
-              facilityId: facility.facilityId,
-              name: facility.name,
-              icon: FACILITY_ICONS[facility.facilityType],
-              pin: `facility-pin-${FACILITY_ICONS[facility.facilityType]}`,
-            },
-          }))
+        ? facilities.map((facility) => {
+            const icon = FACILITY_ICONS[facility.facilityType];
+            const pin = `facility-pin-${icon}`;
+            return {
+              type: 'Feature',
+              id: facility.facilityId,
+              geometry: { type: 'Point', coordinates: [facility.lon, facility.lat] },
+              properties: {
+                kind: 'facility',
+                grouped: (coordinateGroups.get(getFacilityCoordinateKey(facility))?.length ?? 0) > 1,
+                facilityId: facility.facilityId,
+                name: facility.name,
+                icon: map.hasImage(icon) ? icon : '',
+                pin: map.hasImage(pin) ? pin : DEFAULT_PIN,
+              },
+            };
+          })
         : [],
     };
 
@@ -330,7 +348,7 @@ export const useFacilitiesLayer = ({
 
     // 좌표가 바뀌면 Source 데이터만 교체한다. 연결된 레이어는 MapLibre가 다시 그림
     map.getSource<GeoJSONSource>('facilities-source')?.setData(data);
-  }, [mapRef, ready, active, facilities, park]);
+  }, [mapRef, ready, active, facilities, park, imageVersion]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -364,7 +382,7 @@ export const useFacilitiesLayer = ({
   useEffect(() => {
     const map = mapRef.current;
 
-    if (!map || !ready || !active || !park) {
+    if (!map || !ready || !active || !park || restoringCamera) {
       return;
     }
 
@@ -385,7 +403,7 @@ export const useFacilitiesLayer = ({
       maxZoom: 15,
       duration: 500,
     });
-  }, [mapRef, ready, active, facilities, park]);
+  }, [mapRef, ready, active, facilities, park, restoringCamera]);
 
   useEffect(() => {
     const map = mapRef.current;

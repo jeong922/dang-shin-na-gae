@@ -8,7 +8,7 @@ import { useDebounce } from '../../hooks/useDebounce';
 import { ActiveFilters } from '../park/ActiveFilters';
 import { ParkFilter } from '../park/ParkFilter';
 import { useNearbyFacilities } from '@/hooks/useNearbyFacilities';
-import type { FacilityType, ParkDetailTab } from '@/types/facility';
+import { FACILITY_ICONS, type FacilityType, type ParkDetailTab } from '@/types/facility';
 import { FacilitiesContent } from '../facilities/FacilitiesContent';
 import { FacilityTypeFilter } from '../facilities/FacilityTypeFilter';
 import { getFacilityCoordinateKey } from '@/utils/getFacilityCoordinateKey';
@@ -41,7 +41,9 @@ export const ParkMapContainer = () => {
   const activeTab = searchParams.get('tab') === 'facilities' ? 'facilities' : 'info';
   const selectedFacilityId = activeTab === 'facilities' ? searchParams.get('facilityId') : null;
   const [facilityGroupKey, setFacilityGroupKey] = useState<string | null>(null);
-  const [facilityType, setFacilityType] = useState<FacilityType | ''>('');
+  const typeParam = searchParams.get('facilityType');
+  const facilityType = typeParam && Object.hasOwn(FACILITY_ICONS, typeParam) ? (typeParam as FacilityType) : '';
+  const [restoredKey] = useState(initialCamera ? key : null);
 
   const matchingPark = clickedPark?.id === parkId ? clickedPark : null;
 
@@ -71,14 +73,21 @@ export const ParkMapContainer = () => {
   const hasSearchCondition =
     debouncedKeyword.trim().length > 0 || Object.values(filters).some((values) => values?.length > 0);
 
-  const updateSelection = (id: number | null, tab: ParkDetailTab = 'info', facilityId: string | null = null) => {
+  const updateSelection = (
+    id: number | null,
+    tab: ParkDetailTab = 'info',
+    facilityId: string | null = null,
+    type: FacilityType | '' = facilityType,
+  ) => {
     const params = new URLSearchParams(searchParams);
     params.delete('parkId');
     params.delete('tab');
     params.delete('facilityId');
+    params.delete('facilityType');
 
     if (id !== null) {
       params.set('parkId', String(id));
+      if (type) params.set('facilityType', type);
     }
     if (tab === 'facilities') {
       params.set('tab', tab);
@@ -92,9 +101,8 @@ export const ParkMapContainer = () => {
 
   const handleSelectPark = (park: ParkMap) => {
     setClickedPark(park);
-    updateSelection(park.id);
+    updateSelection(park.id, 'info', null, '');
     setFacilityGroupKey(null);
-    setFacilityType('');
   };
 
   const handleClose = () => {
@@ -121,8 +129,7 @@ export const ParkMapContainer = () => {
       return;
     }
 
-    setFacilityType(type);
-    updateSelection(parkId, activeTab);
+    updateSelection(parkId, activeTab, null, type);
     setFacilityGroupKey(null);
   };
 
@@ -159,6 +166,7 @@ export const ParkMapContainer = () => {
         <MapView
           cameraRef={cameraRef}
           initialCamera={initialCamera}
+          restoringCamera={key === restoredKey}
           initialParkId={initialParkId}
           onSelectPark={handleSelectPark}
           searchResults={searchQuery.parks}
